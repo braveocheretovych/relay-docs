@@ -189,6 +189,16 @@ function parseSectionedChangelog(markdown, { section, tag, label }) {
   const scan = body.replace(/```[\s\S]*?```/g, (block) => block.replace(/[^\n]/g, ' '))
   const pattern = /^## (\d{4}-\d{2}-\d{2})\s*—\s*(.+)$/gm
   const matches = [...scan.matchAll(pattern)]
+  
+  // A "## " line that is not a valid entry heading is not a boundary, so its text and
+  // everything under it would be folded into the entry above. Say so instead of
+  // letting it land under the wrong date.
+  const entryStarts = new Set(matches.map((match) => match.index))
+  for (const heading of scan.matchAll(/^## .*$/gm)) {
+    if (!entryStarts.has(heading.index)) {
+      warn(`${label} has a heading that does not match "## YYYY-MM-DD — title" and will be merged into the entry above it: "${heading[0]}"`)
+    }
+  }
 
   matches.forEach((match, index) => {
     const start = match.index + match[0].length
